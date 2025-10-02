@@ -5,47 +5,52 @@ var cookieParser = require('cookie-parser');
 var logger = require('morgan');
 let mongoose = require('mongoose');
 
+// Import your route files
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
+var rolesRouter = require('./routes/roles'); // Corrected import
+var commentsRouter = require('./routes/comments');
+var productsRouter = require('./routes/products');
 
+// Initialize the Express app. THIS IS THE KEY FIX.
 var app = express();
 
-// view engine setup
+// View engine setup
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 
+// Middleware setup
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Set up your routes AFTER initializing the app
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
-app.use('/comments',require('./routes/comments'))
-app.use('/products',require('./routes/products'))
+app.use('/roles', rolesRouter); // Using the imported router variable
+app.use('/comments', commentsRouter);
+app.use('/products', productsRouter);
 
-mongoose.connect('mongodb://localhost:27017/LabS5').catch(
-  function(err){
+// Mongoose connection setup
+mongoose.connect('mongodb://localhost:27017/test')
+  .catch(function(err) {
     console.log(err);
-  }
-)
-mongoose.connection.on('connected',function(){
+  });
+mongoose.connection.on('connected', function() {
   console.log('connected');
-})
+});
 
-// catch 404 and forward to error handler
+// Catch 404 and forward to error handler
 app.use(function(req, res, next) {
   next(createError(404));
 });
 
-// error handler
+// Error handler
 app.use(function(err, req, res, next) {
-  // set locals, only providing error in development
   res.locals.message = err.message;
   res.locals.error = req.app.get('env') === 'development' ? err : {};
-
-  // render the error page
   res.status(err.status || 500);
   res.render('error');
 });

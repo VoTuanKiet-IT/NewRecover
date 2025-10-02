@@ -4,8 +4,14 @@
  * Module dependencies.
  */
 
-var app = require('../app');
-var debug = require('debug')('2025-2026:server');
+//v#!/usr/bin/env node
+
+/**
+ * Module dependencies.
+ */
+
+var app = require('../app'); // Dòng này import app.js
+var debug = require('debug')('2025-2026@0.0.0:server');
 var http = require('http');
 
 /**

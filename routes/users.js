@@ -1,86 +1,73 @@
 var express = require('express');
 var router = express.Router();
-let userController = require('../controllers/userController');
+let User = require('../schemas/User'); // Import trực tiếp model User
+let Role = require('../schemas/Role'); // Import model Role để sử dụng khi cần
 
-
-/* Lấy danh sách tất cả người dùng */
+/* GET: Lấy danh sách tất cả người dùng, có tìm kiếm theo username hoặc fullname */
 router.get('/', async function(req, res, next) {
     try {
-        // Gọi hàm từ controller để xử lý logic
-        let users = await userController.getAllUsers(req.query.search);
-        res.send({
-            success: true,
-            data: users
-        });
+        const searchQuery = req.query.search || '';
+        const query = {};
+        if (searchQuery) {
+            query.$or = [
+                { username: { $regex: searchQuery, $options: 'i' } },
+                { fullName: { $regex: searchQuery, $options: 'i' } }
+            ];
+        }
+        const users = await User.find(query).populate('role');
+        res.send({ success: true, data: users });
     } catch (error) {
-        res.status(500).send({
-            success: false,
-            data: error.message
-        });
+        res.status(500).send({ success: false, data: error.message });
     }
 });
 
-/* Lấy thông tin một người dùng theo ID */
+/* GET: Lấy thông tin một người dùng theo ID */
 router.get('/:id', async function(req, res, next) {
     try {
-        let user = await userController.getUserById(req.params.id);
-        res.send({
-            success: true,
-            data: user
-        });
+        const user = await User.findById(req.params.id).populate('role');
+        if (!user) {
+            return res.status(404).send({ success: false, data: "Không tìm thấy người dùng" });
+        }
+        res.send({ success: true, data: user });
     } catch (error) {
-        res.status(404).send({
-            success: false,
-            data: error.message
-        });
+        res.status(404).send({ success: false, data: "ID không hợp lệ" });
     }
 });
 
-/* Tạo một người dùng mới */
+/* POST: Tạo một người dùng mới */
 router.post('/', async function(req, res, next) {
     try {
-        let newUser = await userController.createUser(req.body);
-        res.status(201).send({
-            success: true,
-            data: newUser
-        });
+        const newUser = new User(req.body);
+        await newUser.save();
+        res.status(201).send({ success: true, data: newUser });
     } catch (error) {
-        res.status(400).send({
-            success: false,
-            data: error.message
-        });
+        res.status(400).send({ success: false, data: error.message });
     }
 });
 
-/* Cập nhật thông tin người dùng theo ID */
+/* PUT: Cập nhật thông tin người dùng theo ID */
 router.put('/:id', async function(req, res, next) {
     try {
-        let updatedUser = await userController.updateUser(req.params.id, req.body);
-        res.send({
-            success: true,
-            data: updatedUser
-        });
+        const updatedUser = await User.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        if (!updatedUser) {
+            return res.status(404).send({ success: false, data: "Không tìm thấy người dùng để cập nhật" });
+        }
+        res.send({ success: true, data: updatedUser });
     } catch (error) {
-        res.status(400).send({
-            success: false,
-            data: error.message
-        });
+        res.status(400).send({ success: false, data: error.message });
     }
 });
 
-/* Xóa người dùng theo ID (Xóa mềm) */
+/* DELETE: Xóa mềm người dùng theo ID */
 router.delete('/:id', async function(req, res, next) {
     try {
-        let deletedUser = await userController.softDeleteUser(req.params.id);
-        res.send({
-            success: true,
-            data: deletedUser
-        });
+        const deletedUser = await User.findByIdAndUpdate(req.params.id, { isDelete: true }, { new: true });
+        if (!deletedUser) {
+            return res.status(404).send({ success: false, data: "Không tìm thấy người dùng để xóa" });
+        }
+        res.send({ success: true, data: deletedUser });
     } catch (error) {
-        res.status(400).send({
-            success: false,
-            data: error.message
-        });
+        res.status(400).send({ success: false, data: error.message });
     }
 });
 
